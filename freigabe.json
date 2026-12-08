@@ -1,7 +1,9 @@
 {
-  "_anleitung": "band1 und band2: wie viele Fälle des Bandes spielbar sind (die ersten N). 0 = Band ausgeblendet. tipps.start = Startguthaben, proFall = Belohnung pro gelöstem Fall, ohneHilfe = Extra-Tipp ohne Hilfe, meisterfall = Extra für Meisterfälle. kosten = Preis jeder Hilfe in Tipps.",
+  "_anleitung": "band1 bis band4: wie viele Fälle des Bandes spielbar sind (die ersten N). 0 = Band ausgeblendet. Band 3 hat 15 Fälle, Band 4 hat 13 (der 13. ist das Finale). tipps.start = Startguthaben, proFall = Belohnung pro gelöstem Fall, ohneHilfe = Extra-Tipp ohne Hilfe, meisterfall = Extra für Meisterfälle und das Finale. kosten = Preis jeder Hilfe in Tipps.",
   "band1": 20,
   "band2": 0,
+  "band3": 0,
+  "band4": 0,
   "tipps": {
     "start": 5,
     "proFall": 1,

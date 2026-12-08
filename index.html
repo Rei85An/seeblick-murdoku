@@ -134,6 +134,20 @@ b{font-weight:700}
 .hl button:disabled{opacity:.45}
 .hl .c{grid-row:span 2;align-self:center;font-family:Marcellus,serif;color:var(--gold);white-space:nowrap}
 .hl .d{font-size:14px;color:var(--mut)}
+.wb{position:absolute;z-index:3;width:46%;aspect-ratio:1;border-radius:50%;background:#fff center/80% no-repeat;border:1px solid #1F2A44;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+.wb.bad{border:2px solid #e53935}.wb.tat{border:2px solid var(--burg)}
+.chip.wp img{border-radius:8px;background:#fff;object-fit:contain;padding:2px}
+.chip.sep{width:1px;background:var(--line);margin:4px 2px;padding:0}
+.spur{margin-top:8px;background:light-dark(#EDE3CC,#2a2630);border:1px solid var(--burg);border-radius:8px;padding:10px 12px}
+.spur h4{margin:0 0 6px;font:12px Marcellus,serif;color:var(--burg);letter-spacing:.08em}
+.spur .ws{display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:6px;font-size:14px}
+.spur .ws span{display:inline-flex;align-items:center;gap:4px}
+.spur img{width:26px;height:26px;object-fit:contain}
+.spur ul{margin:0;padding-left:18px}
+.akte{margin:0 0 12px;background:var(--card);border:1px solid var(--gold);border-radius:8px;padding:10px 12px;font-size:14px}
+.akte h4{margin:0 0 6px;font:12px Marcellus,serif;color:var(--gold);letter-spacing:.08em}
+.akte table{width:100%;border-collapse:collapse}.akte td,.akte th{text-align:left;padding:3px 4px;border-top:1px solid var(--line)}
+.tabs{flex-wrap:wrap}.tabs button{flex:1 1 calc(50% - 8px)}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .btn{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--gold);font-family:Marcellus,serif}
 .btn.pri{background:var(--gold);color:#1F2A44;font-weight:700}
@@ -160,13 +174,12 @@ b{font-weight:700}
 <body>
 <section id="home">
  <div class="hero">
-  <h1 class="deco">Das Testament von Seeblick</h1>
+  <h1 class="deco" id="series">Das Testament von Seeblick</h1>
   <p>Kriminalrätsel im Grundriss. Wer war mit dem Opfer allein?</p>
   <svg viewBox="0 0 420 210" aria-hidden="true"><g stroke="#E2C275" stroke-width="1"><path id="ray" d="M210 210L210 0"/></g><g id="rays"></g></svg>
  </div>
- <div class="tabs" role="group" aria-label="Band">
-  <button id="t1" aria-pressed="true">Band 1 · Landhaus</button>
-  <button id="t2" aria-pressed="false">Band 2 · Grand Hotel</button>
+ <div class="tabs" role="group" aria-label="Band" id="tabs">
+
  </div>
  <div class="wallet" id="wallet" hidden></div>
  <p class="bandinfo" id="binfo">Lade die Fälle …</p>
@@ -204,8 +217,10 @@ b{font-weight:700}
  </div>
  <div class="main">
   <p class="intro" id="intro"></p>
+  <div id="akte"></div>
   <div class="cards" id="cards"></div>
   <div id="globs"></div>
+  <div id="spur"></div>
   <div class="legend" id="legend"></div>
   <div class="actions">
    <button class="btn pri" id="solve">Täter benennen</button>
@@ -222,58 +237,62 @@ b{font-weight:700}
 {
 const OBJ={bett:'Bett',stuhl:'Stuhl',sessel:'Sessel',teppich:'Teppich',sofa:'Sofa',liegestuhl:'Liegestuhl',bank:'Bank',pflanze:'Pflanze',regal:'Regal',badewanne:'Badewanne',herd:'Herd',tisch:'Tisch',kamin:'Kamin',klavier:'Klavier',fass:'Fass',baum:'Baum',statue:'Statue',boot:'Boot',schrank:'Schrank',kiste:'Kiste',brunnen:'Brunnen'};
 const TWO=new Set(['badewanne','bett','boot','klavier','sofa','tisch']);
-const BANDS={1:{name:'Band 1 · Das Landhaus',info:'Zwanzig Fälle im Landhaus am See. Alle Aussagen sind wahr.'},2:{name:'Band 2 · Grand Hotel Seeblick',info:'Dreißig Fälle im Grand Hotel und fünf Meisterfälle, in denen genau ein Hinweis gelogen ist. Die Anfangsbuchstaben der fünf Meister-Täter ergeben ein Lösungswort.'}};
+const MASK='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 48"><rect width="40" height="48" fill="#1F2A44"/><path d="M1 22c0-10 13-10 19-4 6-6 19-6 19 4 0 12-13 14-19 7-6 7-19 5-19-7z" fill="#C39A3A" stroke="#E2C275"/><ellipse cx="11" cy="23" rx="5" ry="3.5" fill="#1F2A44"/><ellipse cx="29" cy="23" rx="5" ry="3.5" fill="#1F2A44"/></svg>');
+const BANDS={3:{tab:'Band 3 · Eingeschneit',series:'Schloss Frostenau',info:'Fünfzehn extrem schwere Fälle im eingeschneiten Schloss. In den Fällen 11 bis 15 lügt genau ein Hinweis. Die Anfangsbuchstaben dieser fünf Täter öffnen den Tresor.'},
+ 4:{tab:'Band 4 · Rüstkammer',series:'Schloss Frostenau',info:'Zwölf Nächte und ein Maskenball. Gesucht sind Täter und Tatwaffe: Setze auch die Waffen in die Räume. Gelöste Fälle landen in deiner Ermittlungsakte, die du im Finale brauchst.'},
+ 1:{tab:'Band 1 · Landhaus',series:'Das Testament von Seeblick',name:'Band 1 · Das Landhaus',info:'Zwanzig Fälle im Landhaus am See. Alle Aussagen sind wahr.'},2:{tab:'Band 2 · Grand Hotel',series:'Das Testament von Seeblick',name:'Band 2 · Grand Hotel Seeblick',info:'Dreißig Fälle im Grand Hotel und fünf Meisterfälle, in denen genau ein Hinweis gelogen ist. Die Anfangsbuchstaben der fünf Meister-Täter ergeben ein Lösungswort.'}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rich=s=>esc(s).replace(/&lt;b&gt;/g,'<b>').replace(/&lt;\/b&gt;/g,'</b>');
-const head=k=>`img/h_${k}.jpg`;
-const short=n=>n.replace('Dr. ','');
+const head=k=>k==='mask'?MASK:`img/h_${k}.jpg`;
+const short=n=>n.replace('Dr. ','').replace(/^(Täterin|Täter|Opfer) aus Fall (\d+)$/,'$1 $2');
+const tl=p=>p.masked?p.name[0]+(p.name.match(/\d+/)||[''])[0]:short(p.name);
 // rays on hero
 {let g='';for(let k=0;k<19;k++)g+=`<use href="#ray" transform="rotate(${-90+k*10} 210 210)"/>`;$('rays').innerHTML=`<g stroke="#E2C275">${g}</g>`;}
 
 const KEY='seeblick-murdoku-v1';
 let store={};try{store=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
-let CFG={band1:20,band2:0,tipps:{start:5,proFall:1,ohneHilfe:1,meisterfall:2},kosten:{einstieg:1,fehler:1,aufdecken:2,luege:3,loesung:4}};
+let CFG={band1:20,band2:0,band3:0,band4:0,tipps:{start:5,proFall:1,ohneHilfe:1,meisterfall:2},kosten:{einstieg:1,fehler:1,aufdecken:2,luege:3,loesung:4}};
 let cfgP=null;
 function loadCfg(){return cfgP||(cfgP=fetch('freigabe.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(c=>{
- for(const k of ['band1','band2'])if(Number.isInteger(c[k]))CFG[k]=c[k];
+ for(const k of ['band1','band2','band3','band4'])if(Number.isInteger(c[k]))CFG[k]=c[k];
  for(const k of ['tipps','kosten'])if(c[k]&&typeof c[k]==='object')for(const [a,v] of Object.entries(c[k]))if(Number.isInteger(v)&&a in CFG[k])CFG[k][a]=v;
 }).catch(()=>{}))}
 const freeN=b=>Math.max(0,CFG['band'+b]||0);
 const isOpen=p=>p.n<=freeN(p.band);
 function W(){if(!store.$w)store.$w={bal:CFG.tipps.start};return store.$w}
-const D={};let band=1,pz=null,st=null,mode='put',sel=null,undo=[],showErr=false,showSol=false;
-try{const b=localStorage.getItem(KEY+'-band');if(b==='2')band=2}catch(e){}
+const D={};let selW=null,band=1,pz=null,st=null,mode='put',sel=null,undo=[],showErr=false,showSol=false;
+try{const b=+localStorage.getItem(KEY+'-band');if(b>=1&&b<=4)band=b}catch(e){}
 
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),2400)}
-function getSt(id){const s=store[id]||(store[id]={p:{},x:[],n:{},done:false});if(!s.b)s.b={};return s}
+function getSt(id){const s=store[id]||(store[id]={p:{},x:[],n:{},done:false});if(!s.b)s.b={};if(!s.w)s.w={};return s}
 
 async function load(b){
  if(D[b])return D[b];
- const r=await fetch(`band${b}.json`);D[b]=await r.json();return D[b];
+ const r=await fetch(`band${b}.json`);D[b]=await r.json();for(const p of D[b])for(const q of p.persons)if(q.masked)q.key='mask';return D[b];
 }
 async function home(){
  await loadCfg();
- const b2=freeN(2)>0;$('t2').hidden=!b2;$('t1').hidden=!b2;if(!b2)band=1;
+ const avail=[1,2,3,4].filter(b=>freeN(b)>0);if(!avail.includes(band))band=avail[0]||1;
+ $('tabs').hidden=avail.length<2;$('tabs').innerHTML=avail.map(b=>`<button data-b="${b}" aria-pressed="${b===band}">${BANDS[b].tab}</button>`).join('');
+ $('series').textContent=BANDS[band].series;
  $('wallet').hidden=false;$('wallet').innerHTML=`<span>Deine Tipps<br><span style="font-size:13px;color:var(--mut)">Neue gibt es für jeden gelösten Fall.</span></span><b>${W().bal}</b>`;save();
  $('play').style.display='none';$('play').classList.remove('wide');$('home').style.display='block';
- $('t1').setAttribute('aria-pressed',band===1);$('t2').setAttribute('aria-pressed',band===2);
- let data;try{data=await load(band)}catch(e){$('binfo').textContent='Die Fälle konnten nicht geladen werden. Bitte Internetverbindung prüfen und neu laden.';return}
+  let data;try{data=await load(band)}catch(e){$('binfo').textContent='Die Fälle konnten nicht geladen werden. Bitte Internetverbindung prüfen und neu laden.';return}
  const n=data.filter(p=>store[p.id]&&store[p.id].done).length;
  const fr=Math.min(freeN(band),data.length);
  $('binfo').textContent=`${BANDS[band].info} Gelöst: ${n} von ${fr}${fr<data.length?` (${data.length-fr} weitere folgen bald)`:''}.`;
  $('list').innerHTML=data.map(p=>{const s=store[p.id];const started=s&&Object.keys(s.p).length;
   const stt=s&&s.done?'✓ gelöst':started?'begonnen':'';
   if(!isOpen(p))return `<button class="case lock" disabled aria-disabled="true"><span class="no">${p.n}</span><span><span class="t">Noch versiegelt</span><br><span class="s">Wird bald freigeschaltet · <span class="stars">${'★'.repeat(p.stars)}</span></span></span><span class="st">gesperrt</span></button>`;
-  return `<button class="case${s&&s.done?' done':''}${p.lie?' master':''}" data-id="${p.id}"><span class="no">${p.n}</span><span><span class="t">${esc(p.title)}</span><br><span class="s">${p.lie?'Meisterfall · ':''}${esc(p.sub)} · <span class="stars">${'★'.repeat(p.stars)}</span></span></span><span class="st">${stt}</span></button>`}).join('');
+  return `<button class="case${s&&s.done?' done':''}${p.lie?' master':''}" data-id="${p.id}"><span class="no">${p.n}</span><span><span class="t">${esc(p.title)}</span><br><span class="s">${p.lie?'Meisterfall · ':''}${p.final?'Finale · ':''}${esc(p.sub)} · <span class="stars">${'★'.repeat(p.stars)}</span></span></span><span class="st">${stt}</span></button>`}).join('');
  const w=$('word');
- if(band===2){const m=data.filter(p=>p.lie);w.hidden=false;
+ if(data.some(p=>p.lie)){const m=data.filter(p=>p.lie);w.hidden=false;
   w.innerHTML='<div class="marc" style="margin-bottom:6px">Lösungswort der Meisterfälle</div>'+m.map(p=>{const s=store[p.id];return `<span>${s&&s.done&&isOpen(p)?esc(short(p.persons[p.murderer].name)[0]):''}</span>`}).join('');}
  else w.hidden=true;
 }
-$('t1').onclick=()=>{band=1;try{localStorage.setItem(KEY+'-band','1')}catch(e){};home()};
-$('t2').onclick=()=>{band=2;try{localStorage.setItem(KEY+'-band','2')}catch(e){};home()};
+$('tabs').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;band=+b.dataset.b;try{localStorage.setItem(KEY+'-band',String(band))}catch(e){};home()};
 $('list').onclick=e=>{const b=e.target.closest('.case');if(b)location.hash='fall-'+b.dataset.id};
 
 async function open(id){
@@ -284,10 +303,10 @@ async function open(id){
  st=getSt(pz.id);sel=null;undo=[];showErr=false;showSol=false;mode='put';
  $('home').style.display='none';$('play').style.display='block';
  if(matchMedia('(min-width:900px)').matches)$('play').classList.add('wide');
- $('psub').textContent=`Fall ${pz.n} · ${pz.sub}${pz.lie&&!/Meister/.test(pz.sub)?' · Meisterfall':''}`;$('pname').textContent=pz.title;
+ $('psub').textContent=`${pz.final?'Finale':'Fall '+pz.n} · ${pz.sub}${pz.lie&&!/Meister/.test(pz.sub)?' · Meisterfall':''}`;$('pname').textContent=pz.title;
  $('intro').textContent=pz.intro;
  $('tipn').textContent=W().bal;
- buildStatic();renderCards();render();window.scrollTo(0,0);
+ selW=null;buildStatic();renderCards();renderAkte();render();window.scrollTo(0,0);
 }
 function route(){const h=location.hash.slice(1);if(h.startsWith('fall-'))open(h.slice(5));else home()}
 addEventListener('hashchange',route);
@@ -301,9 +320,9 @@ function buildStatic(){
  for(let r=0;r<9;r++)for(let c=0;c<9;c++)h+=`<div class="cell" data-i="${r*9+c}" style="background:${pz.col[R[r][c]]}"></div>`;
  h+='</div>';
  // furniture
- for(const [t,cs] of pz.groups){
+ for(const g of pz.groups){const [t,cs]=g;
   const rs=cs.map(x=>x[0]),cc=cs.map(x=>x[1]);const r0=Math.min(...rs),r1=Math.max(...rs),c0=Math.min(...cc),c1=Math.max(...cc);
-  const two=cs.length>1,src=two&&TWO.has(t)?`img/o_${t}_2.png`:`img/o_${t}.png`;
+  const two=cs.length>1,src=g[2]?`img/${g[2]}`:two&&TWO.has(t)?`img/o_${t}_2.png`:`img/o_${t}.png`;
   const pad=two?0.07:0.06;
   h+=`<div class="obj${two?' two':''}" style="left:${(c0+pad)/9*100}%;top:${(r0+pad)/9*100}%;width:${(c1-c0+1-2*pad)/9*100}%;height:${(r1-r0+1-2*pad)/9*100}%"><img src="${src}" alt=""></div>`;
  }
@@ -324,20 +343,21 @@ function buildStatic(){
   h+=`<div class="lbl" style="left:${run[0]/9*100}%;width:${run.length/9*100}%;top:${r/9*100}%"><span>${esc(name)}</span></div>`;});
  $('grid').innerHTML=h;
  // chips
- const order=pz.persons.map((p,i)=>i).sort((a,b)=>(a===pz.victim)-(b===pz.victim)||short(pz.persons[a].name).localeCompare(short(pz.persons[b].name)));
+ const order=pz.persons.map((p,i)=>i).sort((a,b)=>(a===pz.victim)-(b===pz.victim)||(pz.final?pz.persons[a].sort-pz.persons[b].sort:short(pz.persons[a].name).localeCompare(short(pz.persons[b].name))));
  pz.order=order;
- $('chips').innerHTML=order.map(i=>{const p=pz.persons[i];return `<button class="chip${i===pz.victim?' vic':''}" data-p="${i}"><img src="${head(p.key)}" alt="">${esc(short(p.name))}</button>`}).join('');
+ $('chips').innerHTML=order.map(i=>{const p=pz.persons[i];return `<button class="chip${i===pz.victim?' vic':''}" data-p="${i}"><img src="${head(p.key)}" alt="">${esc(p.masked?tl(p):short(p.name))}</button>`}).join('')+(pz.weapons?'<span class="chip sep"></span>'+pz.weapons.map(w=>`<button class="chip wp" data-w="${w.k}"><img src="img/${w.img}" alt="">${esc(wl(w))}</button>`).join(''):'');
  // legend
  const types=[...new Set(pz.groups.map(g=>g[0]))].sort((a,b)=>OBJ[a].localeCompare(OBJ[b]));
- const row=l=>l.map(t=>`<span><img src="img/c_${t}.png" alt="">${OBJ[t]}</span>`).join('');
+ const row=l=>l.map(t=>`<span><img src="img/${pz.legend?pz.legend[t]:'c_'+t+'.png'}" alt="">${OBJ[t]}</span>`).join('');
  $('legend').innerHTML=`<h4>BETRETBAR</h4><div class="row">${row(types.filter(t=>pz.walk.includes(t)))}</div><h4>BLOCKIERT</h4><div class="row">${row(types.filter(t=>!pz.walk.includes(t)))}</div>`;
 }
 function renderCards(){
  $('cards').innerHTML=pz.order.map(i=>{const p=pz.persons[i],v=i===pz.victim;
   const pr=p.g==='m'?'Er':'Sie';
-  const txt=v?`<b>Das Opfer.</b> ${pr} war allein mit der Person, die den Mord beging.`:p.clues.map(rich).join(' ');
+  const txt=v?`<b>Das Opfer.</b> ${pr} war allein mit der Person, die den Mord beging.${pz.weapons?' Im Raum lag die <b>Tatwaffe</b>.':''}`:p.clues.map(rich).join(' ');
   const lie=(showSol||st.b.luege)&&pz.lie&&pz.lie.p===i?`<span class="lie">Gelogen: „${esc(pz.lie.text)}“</span>`:'';
   return `<button class="pc${v?' vic':''}${sel===i?' on':''}" data-p="${i}"><img src="${head(p.key)}" alt=""><span class="nm">${esc(p.name)}</span><span class="rl">${esc(p.role)}</span><span class="cl">${txt}${lie}</span></button>`}).join('');
+ $('spur').innerHTML=pz.weapons?`<div class="spur"><h4>SPURENSICHERUNG</h4><div class="ws">${pz.weapons.map(w=>`<span><img src="img/${w.img}" alt="">${esc(w.ref?'Tatwaffe aus Fall '+w.ref:w.name)}</span>`).join('')}</div><ul>${pz.spur.map(x=>`<li>${rich(x)}</li>`).join('')}</ul><p style="margin:6px 0 0;font-size:14px;color:var(--mut)">Jede Waffe liegt in einem anderen Raum. Im Raum des Opfers liegt genau eine: die Tatwaffe.</p></div>`:'';
  $('globs').innerHTML=pz.glob.map(g=>`<div class="gl">${rich(g)}</div>`).join('')+(pz.lie?'<div class="gl m"><b>Meisterfall:</b> Genau <b>ein</b> Hinweis auf den Personenkarten ist <b>gelogen</b>.</div>':'');
 }
 function render(){
@@ -351,31 +371,37 @@ function render(){
   if(p!==undefined){const pp=pz.persons[p];
    let tc='tok';if(p===pz.victim)tc+=' v';if(showSol){tc+=' sol';if(p===pz.murderer)tc+=' mur'}
    else if(showErr&&(pz.A[p][0]!==r||pz.A[p][1]!==c))tc+=' bad';
-   h=`<span class="${tc}" style="background-image:url(${head(pp.key)})"><i>${esc(short(pp.name)).slice(0,5)}</i></span>`;
+   h=`<span class="${tc}" style="background-image:url(${head(pp.key)})"><i>${esc(pp.masked?tl(pp):short(pp.name).slice(0,5))}</i></span>`;
    if(!showSol&&(rowU.get(r)>1||colU.get(c)>1))cls+=' conf';
   }else if(!showSol){
    if(st.x.includes(i))h='<span class="x">✗</span>';
-   const n=st.n[i];if(n&&n.length)h+=`<span class="notes">${n.map(q=>esc(short(pz.persons[q].name).slice(0,2))).join(' ')}</span>`;
+   const n=st.n[i];if(n&&n.length)h+=`<span class="notes">${n.map(q=>esc(pz.persons[q].masked?tl(pz.persons[q]):short(pz.persons[q].name).slice(0,2))).join(' ')}</span>`;
    if(rowU.get(r)||colU.get(c)||blocked(r,c))cls+=' sh';
   }
+  if(pz.weapons){const here=pz.weapons.filter(w=>showSol?(pz.wcell[w.k][0]===r&&pz.wcell[w.k][1]===c):st.w[w.k]===i);
+   here.forEach((w,j)=>{let wc='wb';if(showSol&&w.k===pz.tat)wc+=' tat';
+    if(!showSol){const rm=pz.rooms[r][c];if(showErr&&pz.W[w.k]!==rm)wc+=' bad';if(pz.weapons.some(o=>o.k!==w.k&&st.w[o.k]!=null&&pz.rooms[Math.floor(st.w[o.k]/9)][st.w[o.k]%9]===rm))wc+=' bad'}
+    h+=`<span class="${wc}" style="right:${j*30}%;top:0;background-image:url(img/${w.img})"></span>`})}
   el.className=cls;el.innerHTML=h;});
- $('chips').querySelectorAll('.chip').forEach(b=>{const p=+b.dataset.p;b.classList.toggle('on',p===sel);b.classList.toggle('placed',pos[p]!==undefined)});
+ $('chips').querySelectorAll('.chip[data-p]').forEach(b=>{const p=+b.dataset.p;b.classList.toggle('on',p===sel);b.classList.toggle('placed',pos[p]!==undefined)});
+ $('chips').querySelectorAll('.chip[data-w]').forEach(b=>{b.classList.toggle('on',b.dataset.w===selW);b.classList.toggle('placed',st.w[b.dataset.w]!=null)});
  $('cards').querySelectorAll('.pc').forEach(b=>b.classList.toggle('on',+b.dataset.p===sel));
  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
  $('undo').disabled=!undo.length;$('undo').style.opacity=undo.length?1:.35;
 }
-function snap(){undo.push(JSON.stringify({p:st.p,x:st.x,n:st.n}));if(undo.length>200)undo.shift()}
+function snap(){undo.push(JSON.stringify({p:st.p,x:st.x,n:st.n,w:st.w}));if(undo.length>200)undo.shift()}
 function commit(){save();render()}
-$('undo').onclick=()=>{if(!undo.length)return;const s=JSON.parse(undo.pop());st.p=s.p;st.x=s.x;st.n=s.n;showErr=false;commit()};
+$('undo').onclick=()=>{if(!undo.length)return;const s=JSON.parse(undo.pop());st.p=s.p;st.x=s.x;st.n=s.n;st.w=s.w||{};showErr=false;commit()};
 document.querySelector('.seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;if(mode==='x')sel=null;render()};
-function pick(p){sel=sel===p?null:p;if(mode==='x')mode='put';render()}
-$('chips').onclick=e=>{const b=e.target.closest('.chip');if(b)pick(+b.dataset.p)};
+function pick(p){sel=sel===p?null:p;selW=null;if(mode==='x')mode='put';render()}
+$('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.w){selW=selW===b.dataset.w?null:b.dataset.w;sel=null;mode='put';render();if(selW)toast('Jetzt ein Feld im passenden Raum antippen.');return}if(b.dataset.p!==undefined)pick(+b.dataset.p)};
 $('cards').onclick=e=>{const b=e.target.closest('.pc');if(b){pick(+b.dataset.p);if(sel!==null)toast(`${short(pz.persons[sel].name)} gewählt. Jetzt ein Feld antippen.`)}};
 $('grid').onclick=e=>{
  if(showSol)return;const el=e.target.closest('.cell');if(!el)return;const i=+el.dataset.i,r=Math.floor(i/9),c=i%9;
  if(mode==='x'){if(st.p[i]!==undefined)return;snap();const k=st.x.indexOf(i);if(k<0)st.x.push(i);else st.x.splice(k,1);return commit()}
  if(mode==='note'){if(sel===null)return toast('Erst unten eine Person wählen.');if(st.p[i]!==undefined)return;snap();const n=st.n[i]||(st.n[i]=[]);const k=n.indexOf(sel);if(k<0)n.push(sel);else n.splice(k,1);if(!n.length)delete st.n[i];return commit()}
  // put
+ if(selW){snap();if(st.w[selW]===i)delete st.w[selW];else st.w[selW]=i;showErr=false;return commit()}
  if(sel===null){if(st.p[i]!==undefined){sel=st.p[i];render()}else toast('Erst unten eine Person wählen.');return}
  if(st.p[i]===sel){snap();delete st.p[i];showErr=false;return commit()}
  if(blocked(r,c))return toast(`Auf ${OBJ[pz.objAt[i]]==='Pflanze'?'eine Pflanze':'dieses Möbel'} kann sich niemand stellen.`);
@@ -387,33 +413,46 @@ $('grid').onclick=e=>{
 function dialog(html){$('toast').classList.remove('show');$('sheet').innerHTML=html;$('dlg').classList.add('open')}
 const close=()=>$('dlg').classList.remove('open');
 $('dlg').onclick=e=>{if(e.target.id==='dlg'||e.target.dataset.close!==undefined)close()};
+const wl=w=>w.ref?'Tatw. '+w.ref:w.name.split(/(?=[A-ZÄÖÜ])/)[0];
+const WART={m:['der','den','dem'],f:['die','die','der'],n:['das','das','dem']};
+const wFull=w=>w.ref?`der Tatwaffe aus Fall ${w.ref} (${w.name})`:`${WART[w.g][2]} ${w.name}`;
+function renderAkte(){
+ if(!pz.final){$('akte').innerHTML='';return}
+ const rows=D[band].filter(p=>!p.final).map(p=>{const s=store[p.id];if(!s||!s.done)return `<tr><td>${p.n}</td><td colspan="3" style="color:var(--mut)">noch nicht gelöst</td></tr>`;
+  const t=p.weapons.find(w=>w.k===p.tat);return `<tr><td>${p.n}</td><td>${esc(p.persons[p.murderer].name)}</td><td>${esc(p.persons[p.victim].name)}</td><td>${esc(t.name)}</td></tr>`}).join('');
+ $('akte').innerHTML=`<div class="akte"><h4>DEINE ERMITTLUNGSAKTE</h4><p style="margin:0 0 6px">Im Finale tragen alle Masken. Wer sich hinter „Täterin aus Fall 9“ verbirgt, steht hier, sobald du den Fall gelöst hast.</p><div class="scroll"><table><tr><th>Fall</th><th>Täter</th><th>Opfer</th><th>Tatwaffe</th></tr>${rows}</table></div></div>`;
+}
 $('solve').onclick=()=>{
- let acc=null;
- const draw=()=>dialog(`<h3 class="deco">Die Tat beging …</h3><p>Wer war mit ${esc(short(pz.persons[pz.victim].name))} allein im Raum?</p><div class="pick">${pz.order.filter(i=>i!==pz.victim).map(i=>`<button data-a="${i}" class="${acc===i?'on':''}"><img src="${head(pz.persons[i].key)}" alt="">${esc(short(pz.persons[i].name))}</button>`).join('')}</div><div class="actions"><button class="btn pri" id="acc"${acc===null?' disabled':''}>Anklagen</button><button class="btn" data-close>Abbrechen</button></div>`);
+ let acc=null,accW=null;const WS=pz.weapons;
+ const draw=()=>dialog(`<h3 class="deco">Die Tat beging …</h3><p>Wer war mit ${esc(short(pz.persons[pz.victim].name))} allein im Raum?</p><div class="pick">${pz.order.filter(i=>i!==pz.victim).map(i=>`<button data-a="${i}" class="${acc===i?'on':''}"><img src="${head(pz.persons[i].key)}" alt="">${esc(short(pz.persons[i].name))}</button>`).join('')}</div>${WS?`<h3 class="deco" style="font-size:20px">… mit der Tatwaffe</h3><div class="pick">${WS.map(w=>`<button data-wa="${w.k}" class="${accW===w.k?'on':''}"><img src="img/${w.img}" alt="" style="border-radius:8px;object-fit:contain;background:#fff">${esc(w.ref?'Tatwaffe '+w.ref:w.name)}</button>`).join('')}</div>`:''}<div class="actions"><button class="btn pri" id="acc"${acc===null||(WS&&!accW)?' disabled':''}>Anklagen</button><button class="btn" data-close>Abbrechen</button></div>`);
  draw();
  $('sheet').onclick=e=>{const b=e.target.closest('[data-a]');if(b){acc=+b.dataset.a;draw();return}
+  const bw=e.target.closest('[data-wa]');if(bw){accW=bw.dataset.wa;draw();return}
   if(e.target.id==='acc'){
-   const ok=acc===pz.murderer;const placed=Object.keys(st.p).length;
+   const okP=acc===pz.murderer,okW=!WS||accW===pz.tat;const placed=Object.keys(st.p).length;
    const right=Object.entries(st.p).filter(([c,p])=>pz.A[p][0]*9+pz.A[p][1]===+c).length;
-   if(ok){let gain=0;
-    if(!st.done&&!st.b.loesung){gain=CFG.tipps.proFall+(st.h?0:CFG.tipps.ohneHilfe)+(pz.lie?CFG.tipps.meisterfall:0);W().bal+=gain}
+   if(okP&&okW){let gain=0;
+    if(!st.done&&!st.b.loesung){gain=CFG.tipps.proFall+(st.h?0:CFG.tipps.ohneHilfe)+(pz.lie||pz.final?CFG.tipps.meisterfall:0);W().bal+=gain}
     st.done=true;save();$('tipn').textContent=W().bal;const p=pz.persons[acc];
     const gtxt=gain?`<p style="color:var(--gold);font-weight:700">+${gain} Tipp${gain>1?'s':''}${st.h?'':' (ganz ohne Hilfe gelöst!)'}. Du hast jetzt ${W().bal}.</p>`:'';
-    dialog(`<h3 class="deco">Fall gelöst!</h3>${gtxt}<p><b>${esc(p.name)}</b> hat ${esc(short(pz.persons[pz.victim].name))} auf dem Gewissen.</p>${pz.lie?`<p>Gelogen hat ${esc(pz.persons[pz.lie.p].name)}: „${esc(pz.lie.text)}“</p>`:''}<p>${placed===9&&right===9?'Und dein Grundriss stimmt vollständig.':`Im Grundriss stehen ${right} von 9 Personen richtig.`}</p><div class="actions"><button class="btn pri" id="next">Nächster Fall</button><button class="btn" data-close>Schließen</button></div>`);
+    const tw=WS?WS.find(w=>w.k===pz.tat):null;
+    const who=p.masked?`Hinter der Maske steckt <b>${esc(p.real)}</b>! ${p.name.startsWith('Täterin')?'Die ':p.name.startsWith('Täter')?'Der ':'Das '}${esc(p.name)} hat die Rüstkammer geplündert.`:`<b>${esc(p.name)}</b> hat ${esc(short(pz.persons[pz.victim].name))} auf dem Gewissen${tw?`, mit ${esc(wFull(tw))}`:''}.`;
+    dialog(`<h3 class="deco">${pz.final?'Entlarvt!':'Fall gelöst!'}</h3>${gtxt}<p>${who}</p>${pz.lie?`<p>Gelogen hat ${esc(pz.persons[pz.lie.p].name)}: „${esc(pz.lie.text)}“</p>`:''}<p>${placed===9&&right===9?'Und dein Grundriss stimmt vollständig.':`Im Grundriss stehen ${right} von 9 Personen richtig.`}</p><div class="actions">${D[band][pz.n]?'<button class="btn pri" id="next">Nächster Fall</button>':''}<button class="btn" data-close>Schließen</button></div>`);
     $('sheet').onclick=e2=>{if(e2.target.id==='next'){close();const nx=D[band][pz.n];location.hash=nx&&isOpen(nx)?'fall-'+nx.id:''}};
-   }else dialog(`<h3 class="deco">Leider nicht</h3><p>${esc(short(pz.persons[acc].name))} war es nicht. Prüf noch einmal, wer mit dem Opfer allein im Raum war.</p><div class="actions"><button class="btn pri" data-close>Weiter ermitteln</button></div>`);
+   }else if(okP)dialog(`<h3 class="deco">Fast!</h3><p>Die Person stimmt, aber die Tatwaffe nicht. Welche Waffe lag im Raum des Opfers?</p><div class="actions"><button class="btn pri" data-close>Weiter ermitteln</button></div>`);
+   else dialog(`<h3 class="deco">Leider nicht</h3><p>${esc(short(pz.persons[acc].name))} war es nicht. Prüf noch einmal, wer mit dem Opfer allein im Raum war.</p><div class="actions"><button class="btn pri" data-close>Weiter ermitteln</button></div>`);
   }};
 };
 $('reset').onclick=()=>{dialog(`<h3 class="deco">Neu anfangen?</h3><p>Alle Personen, Kreuze und Notizen dieses Falls werden gelöscht.</p><div class="actions"><button class="btn pri" id="rs">Ja, leeren</button><button class="btn" data-close>Abbrechen</button></div>`);
- $('sheet').onclick=e=>{if(e.target.id==='rs'){snap();st.p={};st.x=[];st.n={};showErr=false;commit();close()}}};
+ $('sheet').onclick=e=>{if(e.target.id==='rs'){snap();st.p={};st.x=[];st.n={};st.w={};showErr=false;commit();close()}}};
 
 function spend(k){const w=W(),cst=CFG.kosten[k];if(w.bal<cst)return false;w.bal-=cst;st.h=true;save();$('tipn').textContent=w.bal;return true}
 const correct=(p,c)=>pz.A[p][0]*9+pz.A[p][1]===+c;
 const HELP={
  einstieg:{t:'Einstieg verraten',d:'Bei welcher Person du am besten anfängst.',ok:()=>pz.hint!=null,once:1,
   run(){toast(`Einstieg: Fang bei ${short(pz.persons[pz.hint].name)} an.`)}},
- fehler:{t:'Fehler zeigen',d:'Falsch gesetzte Personen werden rot umrandet.',ok:()=>Object.keys(st.p).length>0,
-  run(){const bad=Object.entries(st.p).filter(([c,p])=>!correct(p,c)).length;showErr=true;render();toast(bad?`${bad} Person${bad>1?'en stehen':' steht'} falsch (rot umrandet).`:'Alles richtig bisher!')}},
+ fehler:{t:'Fehler zeigen',d:'Falsch gesetzte Personen werden rot umrandet.',ok:()=>Object.keys(st.p).length>0||Object.keys(st.w).length>0,
+  run(){const bad=Object.entries(st.p).filter(([c,p])=>!correct(p,c)).length;const bw=pz.weapons?pz.weapons.filter(w=>st.w[w.k]!=null&&pz.W[w.k]!==pz.rooms[Math.floor(st.w[w.k]/9)][st.w[w.k]%9]).length:0;showErr=true;render();toast(bad||bw?[bad?`${bad} Person${bad>1?'en stehen':' steht'} falsch`:'',bw?`${bw} Waffe${bw>1?'n liegen':' liegt'} falsch`:''].filter(Boolean).join(', ')+' (rot umrandet).':'Alles richtig bisher!')}},
  aufdecken:{t:'Person aufdecken',d:'Eine Person wird an ihren richtigen Platz gesetzt.',ok:()=>pz.persons.some((_,p)=>!Object.entries(st.p).some(([c,q])=>q===p&&correct(p,c))),
   run(){const done=p=>Object.entries(st.p).some(([c,q])=>q===p&&correct(p,c));
    const cand=[pz.hint,...pz.order].filter(p=>p!=null&&!done(p));const p=cand[0];snap();
