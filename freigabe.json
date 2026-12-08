@@ -1,0 +1,18 @@
+{
+  "_anleitung": "band1 und band2: wie viele Fälle des Bandes spielbar sind (die ersten N). 0 = Band ausgeblendet. tipps.start = Startguthaben, proFall = Belohnung pro gelöstem Fall, ohneHilfe = Extra-Tipp ohne Hilfe, meisterfall = Extra für Meisterfälle. kosten = Preis jeder Hilfe in Tipps.",
+  "band1": 20,
+  "band2": 0,
+  "tipps": {
+    "start": 5,
+    "proFall": 1,
+    "ohneHilfe": 1,
+    "meisterfall": 2
+  },
+  "kosten": {
+    "einstieg": 1,
+    "fehler": 1,
+    "aufdecken": 2,
+    "luege": 3,
+    "loesung": 4
+  }
+}
