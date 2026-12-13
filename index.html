@@ -105,6 +105,7 @@ b{font-weight:700}
 .seg{display:flex;flex:1;border:1px solid var(--gold);border-radius:8px;overflow:hidden}
 .seg button{flex:1;min-height:38px;font-size:15px;padding:0 4px}
 .seg button[aria-pressed=true]{background:var(--gold);color:#1F2A44;font-weight:700}
+.selclue{max-width:560px;margin:6px auto 0;background:var(--card);border:1px solid var(--gold);border-radius:8px;padding:6px 10px;font-size:15px;line-height:1.35}.selclue .n{font-family:Limelight,serif;margin-right:6px}.selclue.vic{background:#171C2B;color:#F3EBDA}.selclue.vic b{color:#E2C275}.selclue .lie{display:block;color:var(--burg);font-weight:700}
 .chips{display:flex;gap:6px;overflow-x:auto;max-width:560px;margin:6px auto 0;padding-bottom:2px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;display:flex;flex-direction:column;align-items:center;width:48px;font-size:11px;line-height:1.1;padding:2px 0;border-radius:8px;border:1px solid transparent}
@@ -222,7 +223,7 @@ b{font-weight:700}
     <button data-m="note" aria-pressed="false">✎ Notiz</button>
    </div>
   </div>
-  <div class="chips" id="chips"></div>
+  <div class="chips" id="chips"></div><div class="selclue" id="selclue" hidden></div>
  </div>
  <div class="main">
   <p class="intro" id="intro"></p>
@@ -360,6 +361,8 @@ function buildStatic(){
  const row=l=>l.map(t=>`<span><img src="img/${pz.legend?pz.legend[t]:'c_'+t+'.png'}" alt="">${OBJ[t]}</span>`).join('');
  $('legend').innerHTML=`<h4>BETRETBAR</h4><div class="row">${row(types.filter(t=>pz.walk.includes(t)))}</div><h4>BLOCKIERT</h4><div class="row">${row(types.filter(t=>!pz.walk.includes(t)))}</div><details class="rules"><summary>Was die Hinweise bedeuten</summary><ul><li><b>neben</b>: direkt waagrecht oder senkrecht angrenzend, im selben Raum. Diagonal zählt nicht.</li><li><b>vor einem Fenster</b>: auf einem Feld, an dessen Außenwand ein Fenster ist.</li><li><b>in einer Ecke</b>: auf einem Feld, das zwei aneinanderstoßende Wände seines Raumes berührt.</li><li><b>nördlich von</b> X: irgendwo weiter oben als X, in beliebiger Spalte. Entsprechend südlich, westlich, östlich. <b>Nordwestlich</b> heißt weiter oben und weiter links.</li><li><b>allein</b>: die einzige Person im Raum. <b>Allein mit einem Mann</b>: genau eine weitere Person im Raum, und das ist ein Mann.</li><li><b>in derselben Zeile oder Spalte wie</b> ein Möbelstück: irgendwo in dessen Zeile oder Spalte, auch durch Wände hindurch.</li><li>Ein Raum ist <b>leer</b>, wenn niemand darin steht. Draußen zählt ebenfalls als Raum.</li><li>Auf <b>betretbaren</b> Möbeln darf jemand stehen, sitzen oder liegen. <b>Blockierte</b> Felder kann niemand betreten.</li></ul></details>`;
 }
+function clueOf(i){const p=pz.persons[i],v=i===pz.victim;const pr=p.g==='m'?'Er':'Sie';const txt=v?`<b>Das Opfer.</b> ${pr} war allein mit der Person, die den Mord beging.${pz.weapons?' Im Raum lag die <b>Tatwaffe</b>.':''}`:p.clues.map(rich).join(' ');const lie=(showSol||st.b.luege)&&pz.lie&&pz.lie.p===i?`<span class="lie">Gelogen: „${esc(pz.lie.text)}“</span>`:'';return txt+lie}
+function showSel(){const e=$('selclue');if(sel===null||!pz||!pz.persons[sel]){e.hidden=true;return}const p=pz.persons[sel];e.hidden=false;e.className='selclue'+(sel===pz.victim?' vic':'');e.innerHTML=`<span class="n">${esc(p.masked?tl(p):short(p.name))}</span>${clueOf(sel)}`}
 function renderCards(){
  $('cards').innerHTML=pz.order.map(i=>{const p=pz.persons[i],v=i===pz.victim;
   const pr=p.g==='m'?'Er':'Sie';
@@ -370,6 +373,7 @@ function renderCards(){
  $('globs').innerHTML=pz.glob.map(g=>`<div class="gl">${rich(g)}</div>`).join('')+(pz.lie?'<div class="gl m"><b>Meisterfall:</b> Genau <b>ein</b> Hinweis auf den Personenkarten ist <b>gelogen</b>.</div>':'');
 }
 function render(){
+ showSel();
  const pos={};for(const [c,p] of Object.entries(st.p))pos[p]=+c;
  const rowU=new Map(),colU=new Map();
  for(const c of Object.keys(st.p)){const r=Math.floor(c/9),k=c%9;rowU.set(r,(rowU.get(r)||0)+1);colU.set(k,(colU.get(k)||0)+1)}
