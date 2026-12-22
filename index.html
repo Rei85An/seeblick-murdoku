@@ -162,6 +162,8 @@ b{font-weight:700}
 .akte table{width:100%;border-collapse:collapse}.akte td,.akte th{text-align:left;padding:3px 4px;border-top:1px solid var(--line)}
 .tabs{flex-wrap:wrap}.tabs button{flex:1 1 calc(50% - 8px)}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.unlock{display:block;margin:14px auto 4px;background:transparent;color:var(--ink,inherit)}
+.scan video{width:100%;border-radius:8px;background:#000;aspect-ratio:1;object-fit:cover}.scan input{width:100%;min-height:44px;font-size:17px;padding:6px 10px;border:1px solid var(--gold);border-radius:8px;text-transform:uppercase;box-sizing:border-box}
 .btn{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--gold);font-family:Marcellus,serif}
 .btn.pri{background:var(--gold);color:#1F2A44;font-weight:700}
 .dlg{position:fixed;inset:0;z-index:20;background:rgba(10,14,24,.6);display:none;align-items:flex-end;justify-content:center;padding:12px}
@@ -195,6 +197,7 @@ b{font-weight:700}
  <p class="bandinfo" id="binfo">Lade die Fälle …</p>
  <div class="list" id="list"></div>
  <div class="word" id="word" hidden></div>
+ <button class="btn unlock" id="unlock">📷 Buch-Code scannen</button>
  <details class="howto"><summary>So wird gespielt</summary>
   <p>In jeder Zeile und jeder Spalte steht genau eine Person. Felder mit Tisch, Regal, Pflanze und anderen blockierten Möbeln kann niemand betreten. Stühle, Sessel, Sofas, Betten, Teppiche, Bänke und Liegestühle sind betretbar. Das Opfer war mit genau einer Person allein im Raum: Das ist der Täter.</p>
   <p><b>Setzen:</b> Person unten antippen, dann ein Feld. Noch einmal auf dasselbe Feld tippen nimmt sie wieder weg. <b>Streichen:</b> Felder antippen, um sie mit ✗ auszuschließen. <b>Notiz:</b> Person wählen und Felder antippen, um kleine Bleistift-Buchstaben zu setzen.</p>
@@ -270,7 +273,28 @@ function loadCfg(){return cfgP||(cfgP=fetch('freigabe.json',{cache:'no-store'}).
   else CFG[k]=c[k]}
  for(const k of ['tipps','kosten'])if(c[k]&&typeof c[k]==='object')for(const [a,v] of Object.entries(c[k]))if(Number.isInteger(v)&&a in CFG[k])CFG[k][a]=v;
 }).catch(()=>{}))}
-const freeN=b=>Math.max(0,CFG['band'+b]||0);
+const CODES={GRANDHOTEL1924:2};
+const freeN=b=>Math.max(0,CFG['band'+b]||0,(store.$u&&store.$u['band'+b])||0);
+function redeem(txt){const m=String(txt||'').toUpperCase().replace(/[^A-Z0-9#-]/g,'').match(/(?:CODE-)?([A-Z]+\d+)$/);const b=m&&CODES[m[1]];
+ if(!b)return false;store.$u=store.$u||{};store.$u['band'+b]=99;save();band=b;try{localStorage.setItem(KEY+'-band',String(b))}catch(e){}
+ close();toast(`Band ${b} ist freigeschaltet. Viel Vergnügen!`);if(location.hash.startsWith('#code-'))history.replaceState(null,'',location.pathname);home();return true}
+let scanStop=null;
+function stopScan(){if(scanStop){scanStop();scanStop=null}}
+function needQR(){return window.jsQR?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='jsqr.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function scan(){
+ dialog(`<div class="scan"><h3 class="deco">Buch-Code</h3><p>Halte die Kamera auf den QR-Code auf dem Buchumschlag.</p><video id="cam" playsinline muted></video><p style="margin-top:12px">Oder tippe den Code unter dem QR-Code ein:</p><input id="code" autocomplete="off" autocapitalize="characters" placeholder="CODE"><div class="actions"><button class="btn pri" id="codeok">Freischalten</button><button class="btn" data-close>Abbrechen</button></div></div>`);
+ $('codeok').onclick=()=>{if(!redeem($('code').value))toast('Dieser Code passt leider nicht.')};
+ $('code').onkeydown=e=>{if(e.key==='Enter')$('codeok').click()};
+ try{await needQR();const v=$('cam');const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+  v.srcObject=st;await v.play();let on=true;scanStop=()=>{on=false;st.getTracks().forEach(t=>t.stop())};
+  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+  const tick=()=>{if(!on)return;if(!$('dlg').classList.contains('open')){stopScan();return}
+   if(v.videoWidth){const k=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));cv.width=v.videoWidth*k;cv.height=v.videoHeight*k;cx.drawImage(v,0,0,cv.width,cv.height);
+    const r=jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height);
+    if(r&&r.data){if(redeem(r.data)){stopScan();return}toast('Dieser QR-Code gehört nicht zum Buch.')}}
+   requestAnimationFrame(tick)};tick();
+ }catch(e){const v=$('cam');if(v)v.style.display='none';}
+}
 const isOpen=p=>p.n<=freeN(p.band);
 function W(){if(!store.$w)store.$w={bal:CFG.tipps.start};return store.$w}
 const D={};let selW=null,band=1,pz=null,st=null,mode='put',sel=null,undo=[],showErr=false,showSol=false;
@@ -306,6 +330,7 @@ async function home(){
  else w.hidden=true;
 }
 $('tabs').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;band=+b.dataset.b;try{localStorage.setItem(KEY+'-band',String(band))}catch(e){};home()};
+$('unlock').onclick=scan;
 $('list').onclick=e=>{const b=e.target.closest('.case');if(b)location.hash='fall-'+b.dataset.id};
 
 async function open(id){
@@ -321,7 +346,7 @@ async function open(id){
  $('tipn').textContent=W().bal;
  selW=null;buildStatic();renderCards();renderAkte();render();window.scrollTo(0,0);
 }
-function route(){const h=location.hash.slice(1);if(h.startsWith('fall-'))open(h.slice(5));else home()}
+function route(){const h=location.hash.slice(1);if(h.startsWith('code-')){loadCfg().then(()=>{if(!redeem(h))toast('Dieser Code passt leider nicht.')});return home()}if(h.startsWith('fall-'))open(h.slice(5));else home()}
 addEventListener('hashchange',route);
 $('back').onclick=()=>{location.hash='';if(location.hash==='')route()};
 
@@ -427,7 +452,7 @@ $('grid').onclick=e=>{
  commit();
 };
 function dialog(html){$('toast').classList.remove('show');$('sheet').innerHTML=html;$('dlg').classList.add('open')}
-const close=()=>$('dlg').classList.remove('open');
+const close=()=>{$('dlg').classList.remove('open');stopScan()};
 $('dlg').onclick=e=>{if(e.target.id==='dlg'||e.target.dataset.close!==undefined)close()};
 const wl=w=>w.ref?'Tatw. '+w.ref:w.name.split(/(?=[A-ZÄÖÜ])/)[0];
 const WART={m:['der','den','dem'],f:['die','die','der'],n:['das','das','dem']};

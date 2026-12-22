@@ -1,8 +1,7 @@
 {
   "_anleitung": "band1 bis band4: wie viele Fälle des Bandes spielbar sind (die ersten N). 0 = Band ausgeblendet. Band 3 hat 15 Fälle, Band 4 hat 13 (der 13. ist das Finale). tipps.start = Startguthaben, proFall = Belohnung pro gelöstem Fall, ohneHilfe = Extra-Tipp ohne Hilfe, meisterfall = Extra für Meisterfälle und das Finale. kosten = Preis jeder Hilfe in Tipps. bandN_ab (optional) = ab wann der Band freigeschaltet wird, z.B. \"2026-12-24T16:00:00+01:00\" (deutsche Zeit). Vorher bleibt er ausgeblendet.",
   "band1": 20,
-  "band2": 35,
-  "band2_ab": "2026-12-24T16:00:00+01:00",
+  "band2": 0,
   "band3": 0,
   "band4": 0,
   "tipps": {
